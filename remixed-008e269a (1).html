@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Générateur de Factures</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'Segoe UI',Arial,sans-serif; background:#0f0f0f; color:#f0ece4; min-height:100vh; }
+
+  header {
+    background:#1a1a1a; border-bottom:1px solid #2e2e2e;
+    padding:14px 24px; display:flex; align-items:center; gap:12px;
+    position:sticky; top:0; z-index:100;
+  }
+  .logo-mark {
+    width:32px; height:32px; background:#c9a84c; border-radius:6px;
+    display:flex; align-items:center; justify-content:center;
+    font-weight:700; color:#0f0f0f; font-size:16px;
+  }
+  header h1 { font-family:Georgia,serif; font-size:18px; }
+  .tabs { display:flex; gap:4px; margin-left:auto; }
+  .tab {
+    padding:7px 16px; border-radius:6px; font-size:12px; font-weight:500;
+    cursor:pointer; border:1px solid transparent; background:transparent; color:#888;
+  }
+  .tab.active { background:#c9a84c; color:#0f0f0f; border-color:#c9a84c; }
+  .tab:hover:not(.active) { border-color:#2e2e2e; color:#f0ece4; }
+
+  .main { display:flex; }
+  .sidebar {
+    width:400px; min-width:340px; background:#1a1a1a;
+    border-right:1px solid #2e2e2e;
+    overflow-y:auto; height:calc(100vh - 61px);
+    position:sticky; top:61px;
+  }
+  .section { padding:16px 20px; border-bottom:1px solid #2e2e2e; }
+  .section-title {
+    font-size:10px; font-weight:700; letter-spacing:.12em;
+    text-transform:uppercase; color:#c9a84c; margin-bottom:12px;
+  }
+  .field { margin-bottom:10px; }
+  label { display:block; font-size:11px; color:#888; margin-bottom:4px; font-weight:500; }
+  input, textarea, select {
+    width:100%; padding:8px 10px; background:#242424;
+    border:1px solid #2e2e2e; border-radius:6px; color:#f0ece4;
+    font-family:'Segoe UI',Arial,sans-serif; font-size:12px; outline:none;
+  }
+  input:focus, textarea:focus, select:focus { border-color:#c9a84c; }
+  textarea { resize:vertical; min-height:60px; }
+  .row2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+
+  .logo-upload {
+    border:2px dashed #2e2e2e; border-radius:8px;
+    padding:16px; text-align:center; cursor:pointer; margin-bottom:12px;
+  }
+  .logo-upload:hover { border-color:#c9a84c; }
+  .logo-upload input { display:none; }
+  #logoPreview { max-height:50px; max-width:140px; border-radius:4px; }
+  .logo-placeholder { color:#666; font-size:11px; }
+
+  .items-header {
+    display:grid; grid-template-columns:3fr 1fr 1.2fr 26px;
+    gap:5px; padding-bottom:5px;
+    font-size:10px; font-weight:600; letter-spacing:.08em;
+    text-transform:uppercase; color:#666;
+  }
+  .item-row {
+    display:grid; grid-template-columns:3fr 1fr 1.2fr 26px;
+    gap:5px; margin-bottom:5px; align-items:center;
+  }
+  .item-row input { padding:7px 8px; font-size:11px; }
+  .btn-icon {
+    width:26px; height:26px; border-radius:5px; border:none;
+    background:transparent; color:#666; cursor:pointer; font-size:15px;
+  }
+  .btn-icon:hover { background:#2e1a1a; color:#e05252; }
+  .btn-add {
+    padding:8px 14px; border-radius:6px; border:1px dashed #2e2e2e;
+    background:transparent; color:#666; font-size:11px; cursor:pointer;
+    width:100%; text-align:left; font-family:'Segoe UI',Arial,sans-serif;
+  }
+  .btn-add:hover { border-color:#c9a84c; color:#c9a84c; }
+
+  .totals { background:#242424; border-radius:6px; padding:12px 14px; margin-top:12px; }
+  .total-row { display:flex; justify-content:space-between; font-size:12px; padding:3px 0; color:#888; }
+  .total-row.grand {
+    border-top:1px solid #2e2e2e; margin-top:6px; padding-top:8px;
+    font-size:14px; font-weight:700; color:#f0ece4;
+  }
+  .total-row.grand span:last-child { color:#c9a84c; }
+
+  .actions { padding:16px 20px; display:flex; gap:8px; }
+  .btn-primary {
+    flex:1; padding:11px; border-radius:7px; background:#c9a84c;
+    border:none; color:#0f0f0f; font-weight:700; font-size:13px;
+    cursor:pointer; font-family:'Segoe UI',Arial,sans-serif;
+  }
+  .btn-primary:hover { background:#e8c96d; }
+  .btn-secondary {
+    padding:11px 16px; border-radius:7px; background:#242424;
+    border:1px solid #2e2e2e; color:#f0ece4; font-size:13px;
+    cursor:pointer; font-family:'Segoe UI',Arial,sans-serif;
+  }
+  .btn-secondary:hover { border-color:#c9a84c; color:#c9a84c; }
+
+  .preview-area {
+    flex:1; padding:28px; overflow-y:auto;
+    height:calc(100vh - 61px); display:flex;
+    flex-direction:column; align-items:center;
+  }
+
+  /* ── INVOICE SHEET ── */
+  .invoice-sheet {
+    background:#fff; color:#111; width:750px; min-height:1050px;
+    padding:50px 56px; box-shadow:0 8px 50px rgba(0,0,0,.5);
+    border-radius:4px; font-family:'Segoe UI',Arial,sans-serif;
+  }
+  .inv-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:36px; }
+  .inv-company { font-size:12px; line-height:1.7; color:#444; margin-top:6px; }
+  .inv-company strong { font-size:15px; color:#111; display:block; }
+  .inv-title { font-family:Georgia,serif; font-size:34px; font-weight:700; color:#c9a84c; }
+  .inv-number { font-size:12px; color:#555; margin-top:3px; }
+  .inv-date { font-size:11px; color:#777; margin-top:2px; }
+  .sep { height:2px; background:linear-gradient(90deg,#c9a84c,#e8c96d,transparent); margin-bottom:28px; border-radius:2px; }
+  .inv-meta { display:grid; grid-template-columns:1fr 1fr; gap:24px; margin-bottom:32px; }
+  .meta-block label { font-size:9px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:#c9a84c; margin-bottom:4px; }
+  .meta-block p { font-size:12px; color:#222; line-height:1.6; }
+  .inv-table { width:100%; border-collapse:collapse; margin-bottom:24px; }
+  .inv-table thead tr { background:#111; color:#e8c96d; }
+  .inv-table thead th { padding:9px 12px; font-size:9px; letter-spacing:.1em; text-transform:uppercase; text-align:left; }
+  .inv-table thead th:last-child { text-align:right; }
+  .inv-table tbody tr { border-bottom:1px solid #f0f0f0; }
+  .inv-table tbody td { padding:10px 12px; font-size:12px; color:#333; }
+  .inv-table tbody td:nth-child(2), .inv-table tbody td:nth-child(3) { text-align:center; color:#555; }
+  .inv-table tbody td:last-child { text-align:right; font-weight:600; color:#111; }
+  .inv-totals { display:flex; justify-content:flex-end; margin-bottom:32px; }
+  .inv-totals-inner { width:260px; }
+  .inv-total-row { display:flex; justify-content:space-between; padding:5px 0; font-size:12px; color:#555; border-bottom:1px solid #f0f0f0; }
+  .inv-total-row.grand { padding-top:10px; border-bottom:none; font-size:16px; font-weight:700; color:#111; border-top:2px solid #c9a84c; margin-top:3px; }
+  .inv-total-row.grand span:last-child { color:#c9a84c; }
+  .inv-igs { background:#fdf8ee; border-left:3px solid #c9a84c; padding:8px 12px; font-size:10px; color:#666; border-radius:0 4px 4px 0; margin-bottom:16px; }
+  .inv-notes { font-size:11px; color:#555; margin-bottom:16px; line-height:1.6; }
+  .inv-payment { background:#f8f8f8; border-radius:6px; padding:12px 16px; font-size:11px; color:#333; }
+  .inv-payment strong { display:block; margin-bottom:3px; font-size:9px; letter-spacing:.08em; text-transform:uppercase; color:#c9a84c; }
+  .inv-sign { text-align:center; margin-top:32px; font-size:10px; color:#aaa; }
+
+  /* LIST */
+  #list-view { display:none; }
+  .list-wrap { max-width:860px; margin:0 auto; padding:28px; }
+  .list-top { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; }
+  .list-top h2 { font-family:Georgia,serif; font-size:22px; }
+  .inv-list { display:flex; flex-direction:column; gap:10px; }
+  .inv-card {
+    background:#1a1a1a; border:1px solid #2e2e2e; border-radius:8px;
+    padding:14px 18px; display:flex; align-items:center; gap:16px; cursor:pointer;
+  }
+  .inv-card:hover { border-color:#c9a84c; }
+  .inv-card .num { font-family:Georgia,serif; font-size:13px; font-weight:700; color:#c9a84c; min-width:90px; }
+  .inv-card .client { flex:1; font-size:13px; }
+  .inv-card .client span { font-size:10px; color:#666; display:block; }
+  .inv-card .amount { font-weight:700; font-size:14px; }
+  .empty-state { text-align:center; padding:50px; color:#666; }
+  .empty-state span { font-size:40px; display:block; margin-bottom:10px; }
+
+  .toast {
+    position:fixed; bottom:24px; right:24px;
+    background:#1a3326; border:1px solid #52c97a; color:#52c97a;
+    padding:10px 18px; border-radius:7px; font-size:12px;
+    transform:translateY(80px); opacity:0; transition:all .3s; z-index:999;
+  }
+  .toast.show { transform:translateY(0); opacity:1; }
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <div class="logo-mark">F</div>
+  <h1>FacturePro</h1>
+  <div class="tabs">
+    <button class="tab active" onclick="showView('editor')">✏️ Nouvelle facture</button>
+    <button class="tab" onclick="showView('list')">📋 Mes factures</button>
+  </div>
+</header>
+
+<!-- EDITOR -->
+<div id="editor-view" class="main">
+  <div class="sidebar">
+
+    <div class="section">
+      <div class="section-title">🏢 Votre entreprise</div>
+      <div class="logo-upload" onclick="document.getElementById('logoInput').click()">
+        <input type="file" id="logoInput" accept="image/*" onchange="loadLogo(event)">
+        <div id="logoPlaceholder" class="logo-placeholder">🖼️ Cliquer pour ajouter votre logo</div>
+        <img id="logoPreview" style="display:none">
+      </div>
+      <div class="field"><label>Nom / Raison sociale</label><input id="cmpName" placeholder="Mon Entreprise SARL" oninput="render()"></div>
+      <div class="row2">
+        <div class="field"><label>SIRET / RC</label><input id="cmpSiret" placeholder="RC/DLA/2023/..." oninput="render()"></div>
+        <div class="field"><label>Tél</label><input id="cmpTel" placeholder="+237 6XX XXX XXX" oninput="render()"></div>
+      </div>
+      <div class="field"><label>Email</label><input id="cmpEmail" placeholder="contact@..." oninput="render()"></div>
+      <div class="field"><label>Adresse</label><textarea id="cmpAddress" placeholder="Ville, Pays" oninput="render()"></textarea></div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">👤 Client</div>
+      <div class="field"><label>Nom / Société</label><input id="cliName" placeholder="Nom du client" oninput="render()"></div>
+      <div class="field"><label>Adresse</label><textarea id="cliAddress" placeholder="Adresse du client" oninput="render()"></textarea></div>
+      <div class="row2">
+        <div class="field"><label>Tél</label><input id="cliTel" placeholder="+237 6XX..." oninput="render()"></div>
+        <div class="field"><label>Email</label><input id="cliEmail" placeholder="client@..." oninput="render()"></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">📄 Détails facture</div>
+      <div class="row2">
+        <div class="field"><label>N° Facture</label><input id="invNumber" placeholder="2026-001" oninput="render()"></div>
+        <div class="field"><label>Date</label><input type="date" id="invDate" oninput="render()"></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label>Échéance</label><input type="date" id="invDue" oninput="render()"></div>
+        <div class="field"><label>Devise</label>
+          <select id="invCurrency" onchange="render()">
+            <option value="FCFA">FCFA</option>
+            <option value="EUR">EUR €</option>
+            <option value="USD">USD $</option>
+          </select>
+        </div>
+      </div>
+      <div class="field"><label>Objet</label><input id="invRef" placeholder="Ex: Prestation DJ mariage" oninput="render()"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">📦 Prestations</div>
+      <div class="items-header"><span>Description</span><span>Qté</span><span>Prix unit.</span><span></span></div>
+      <div id="itemsContainer"></div>
+      <button class="btn-add" onclick="addItem()">+ Ajouter une ligne</button>
+      <div class="totals">
+        <div class="total-row"><span>Sous-total</span><span id="tSubtotal">0 FCFA</span></div>
+        <div class="total-row"><span>Remise</span>
+          <span><input id="discountVal" type="number" min="0" placeholder="0" style="width:50px;text-align:right;padding:2px 5px;font-size:11px" oninput="render()"> %</span>
+        </div>
+        <div class="total-row grand"><span>TOTAL TTC</span><span id="tTotal">0 FCFA</span></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">💳 Paiement & Notes</div>
+      <div class="field"><label>Coordonnées bancaires / Mobile Money</label>
+        <textarea id="paymentInfo" placeholder="MTN MoMo : +237 6XX&#10;Orange Money : +237 6XX" oninput="render()"></textarea>
+      </div>
+      <div class="field"><label>Notes</label>
+        <textarea id="invNotes" placeholder="Merci de votre confiance." oninput="render()"></textarea>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn-primary" onclick="printInvoice()">🖨️ Imprimer / PDF</button>
+      <button class="btn-secondary" onclick="saveInvoice()">💾 Sauvegarder</button>
+    </div>
+  </div>
+
+  <div class="preview-area">
+    <div class="invoice-sheet" id="invoiceSheet"></div>
+  </div>
+</div>
+
+<!-- LIST -->
+<div id="list-view">
+  <div class="list-wrap">
+    <div class="list-top">
+      <h2>📋 Mes Factures</h2>
+      <button class="btn-primary" style="width:auto;padding:9px 18px" onclick="showView('editor');resetForm()">+ Nouvelle</button>
+    </div>
+    <div id="invoiceList" class="inv-list"></div>
+  </div>
+</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let items = [];
+let logoDataUrl = null;
+let invoices = [];
+let editingId = null;
+
+try { invoices = JSON.parse(localStorage.getItem('fp_invoices') || '[]'); } catch(e) {}
+
+window.onload = () => {
+  const today = new Date();
+  document.getElementById('invDate').value = today.toISOString().split('T')[0];
+  const due = new Date(today); due.setDate(due.getDate()+30);
+  document.getElementById('invDue').value = due.toISOString().split('T')[0];
+  document.getElementById('invNumber').value = nextNum();
+  addItem(); render();
+};
+
+function nextNum() {
+  const y = new Date().getFullYear();
+  const ns = invoices.filter(i=>i.number.startsWith(y+'-')).map(i=>parseInt(i.number.split('-')[1])||0);
+  return `${y}-${String(ns.length ? Math.max(...ns)+1 : 1).padStart(3,'0')}`;
+}
+
+function addItem() {
+  items.push({desc:'',qty:1,price:''});
+  renderItems(); render();
+}
+function removeItem(i) { items.splice(i,1); renderItems(); render(); }
+function renderItems() {
+  document.getElementById('itemsContainer').innerHTML = items.map((it,i)=>`
+    <div class="item-row">
+      <input placeholder="Description" value="${esc(it.desc)}" oninput="items[${i}].desc=this.value;render()">
+      <input type="number" min="1" value="${it.qty}" style="text-align:center" oninput="items[${i}].qty=+this.value;render()">
+      <input type="number" min="0" placeholder="0" value="${it.price}" oninput="items[${i}].price=+this.value;render()">
+      <button class="btn-icon" onclick="removeItem(${i})">×</button>
+    </div>`).join('');
+}
+
+function loadLogo(e) {
+  const f = e.target.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = x => {
+    logoDataUrl = x.target.result;
+    document.getElementById('logoPreview').src = logoDataUrl;
+    document.getElementById('logoPreview').style.display = 'block';
+    document.getElementById('logoPlaceholder').style.display = 'none';
+    render();
+  };
+  r.readAsDataURL(f);
+}
+
+function totals() {
+  const sub = items.reduce((s,it)=>s+(it.qty*(it.price||0)),0);
+  const disc = parseFloat(document.getElementById('discountVal').value)||0;
+  const discount = sub*disc/100;
+  return {sub, discount, total:sub-discount, disc};
+}
+
+function fmt(n) {
+  const cur = document.getElementById('invCurrency')?.value||'FCFA';
+  const f = Math.round(n).toLocaleString('fr-FR');
+  return cur==='EUR'?`${f} €`:cur==='USD'?`${f} $`:`${f} FCFA`;
+}
+function esc(s){ return (s||'').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
+function fmtDate(d){
+  if(!d) return '';
+  const [y,m,day]=d.split('-');
+  return `${+day} ${['jan','fév','mar','avr','mai','jun','jul','aoû','sep','oct','nov','déc'][+m-1]}. ${y}`;
+}
+function v(id){ return document.getElementById(id)?.value||''; }
+
+function render() {
+  const {sub,discount,total,disc} = totals();
+  document.getElementById('tSubtotal').textContent = fmt(sub);
+  document.getElementById('tTotal').textContent = fmt(total);
+
+  const cmpName=v('cmpName')||'Votre Entreprise';
+  const cliName=v('cliName')||'Client';
+  const num=v('invNumber')||'2026-001';
+  const cmpAddr=(v('cmpAddress')||'').replace(/\n/g,'<br>');
+  const cliAddr=(v('cliAddress')||'').replace(/\n/g,'<br>');
+  const pay=(v('paymentInfo')||'').replace(/\n/g,'<br>');
+
+  const rows = items.map(it=>{
+    const line=(it.qty||0)*(it.price||0);
+    return `<tr><td>${it.desc||'—'}</td><td>${it.qty}</td><td>${fmt(it.price||0)}</td><td>${fmt(line)}</td></tr>`;
+  }).join('');
+
+  document.getElementById('invoiceSheet').innerHTML = `
+    <div class="inv-header">
+      <div>
+        ${logoDataUrl?`<img src="${logoDataUrl}" style="max-height:60px;max-width:160px;border-radius:4px;display:block;margin-bottom:6px">`:''}
+        <div class="inv-company">
+          <strong>${cmpName}</strong>
+          ${v('cmpSiret')?`RC/SIRET : ${v('cmpSiret')}<br>`:''}
+          ${v('cmpTel')?`Tél : ${v('cmpTel')}<br>`:''}
+          ${v('cmpEmail')?`${v('cmpEmail')}<br>`:''}
+          ${cmpAddr}
+        </div>
+      </div>
+      <div style="text-align:right">
+        <div class="inv-title">FACTURE</div>
+        <div class="inv-number">N° ${num}</div>
+        <div class="inv-date">Date : ${fmtDate(v('invDate'))}</div>
+        ${v('invDue')?`<div class="inv-date">Échéance : ${fmtDate(v('invDue'))}</div>`:''}
+      </div>
+    </div>
+    <div class="sep"></div>
+    <div class="inv-meta">
+      <div class="meta-block"><label>Émetteur</label><p><strong>${cmpName}</strong><br>${cmpAddr}${v('cmpTel')?`<br>📞 ${v('cmpTel')}`:''}${v('cmpEmail')?`<br>${v('cmpEmail')}`:''}</p></div>
+      <div class="meta-block"><label>Facturé à</label><p><strong>${cliName}</strong><br>${cliAddr}${v('cliTel')?`<br>📞 ${v('cliTel')}`:''}${v('cliEmail')?`<br>${v('cliEmail')}`:''}</p></div>
+    </div>
+    ${v('invRef')?`<div style="margin-bottom:20px;font-size:11px;color:#555">Objet : <strong style="color:#111">${v('invRef')}</strong></div>`:''}
+    <table class="inv-table">
+      <thead><tr><th>Description</th><th style="text-align:center">Qté</th><th style="text-align:center">Prix unit.</th><th style="text-align:right">Total</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <div class="inv-totals"><div class="inv-totals-inner">
+      <div class="inv-total-row"><span>Sous-total</span><span>${fmt(sub)}</span></div>
+      ${disc>0?`<div class="inv-total-row"><span>Remise (${disc}%)</span><span>−${fmt(discount)}</span></div>`:''}
+      <div class="inv-total-row grand"><span>TOTAL TTC</span><span>${fmt(total)}</span></div>
+    </div></div>
+    <div class="inv-igs">⚠️ <strong>TVA non applicable</strong> – Entreprise soumise à l'Impôt Général Synthétique (IGS).</div>
+    ${v('invNotes')?`<div class="inv-notes">${v('invNotes')}</div>`:''}
+    ${pay?`<div class="inv-payment"><strong>Modalités de paiement</strong>${pay}</div>`:''}
+    <div class="inv-sign">Merci de votre confiance • ${cmpName}</div>
+  `;
+}
+
+// ── IMPRIMER / PDF via window.print ──
+function printInvoice() {
+  const sheet = document.getElementById('invoiceSheet').outerHTML;
+  const w = window.open('','_blank');
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Facture</title>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{font-family:'Segoe UI',Arial,sans-serif;background:#fff;color:#111}
+    .invoice-sheet{width:100%;padding:40px 50px}
+    .inv-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:30px}
+    .inv-company{font-size:11px;line-height:1.7;color:#444;margin-top:5px}
+    .inv-company strong{font-size:14px;color:#111;display:block}
+    .inv-title{font-family:Georgia,serif;font-size:30px;font-weight:700;color:#c9a84c}
+    .inv-number{font-size:11px;color:#555;margin-top:3px}
+    .inv-date{font-size:10px;color:#777;margin-top:2px}
+    .sep{height:2px;background:linear-gradient(90deg,#c9a84c,#e8c96d,transparent);margin-bottom:24px;border-radius:2px}
+    .inv-meta{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:26px}
+    .meta-block label{font-size:8px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#c9a84c;display:block;margin-bottom:3px}
+    .meta-block p{font-size:11px;color:#222;line-height:1.6}
+    .inv-table{width:100%;border-collapse:collapse;margin-bottom:20px}
+    .inv-table thead tr{background:#111;color:#e8c96d}
+    .inv-table thead th{padding:8px 10px;font-size:8px;letter-spacing:.1em;text-transform:uppercase;text-align:left}
+    .inv-table thead th:last-child{text-align:right}
+    .inv-table tbody tr{border-bottom:1px solid #f0f0f0}
+    .inv-table tbody td{padding:9px 10px;font-size:11px;color:#333}
+    .inv-table tbody td:nth-child(2),.inv-table tbody td:nth-child(3){text-align:center;color:#555}
+    .inv-table tbody td:last-child{text-align:right;font-weight:600;color:#111}
+    .inv-totals{display:flex;justify-content:flex-end;margin-bottom:24px}
+    .inv-totals-inner{width:240px}
+    .inv-total-row{display:flex;justify-content:space-between;padding:4px 0;font-size:11px;color:#555;border-bottom:1px solid #f0f0f0}
+    .inv-total-row.grand{padding-top:8px;border-bottom:none;font-size:15px;font-weight:700;color:#111;border-top:2px solid #c9a84c;margin-top:3px}
+    .inv-total-row.grand span:last-child{color:#c9a84c}
+    .inv-igs{background:#fdf8ee;border-left:3px solid #c9a84c;padding:7px 10px;font-size:9px;color:#666;border-radius:0 4px 4px 0;margin-bottom:14px}
+    .inv-notes{font-size:10px;color:#555;margin-bottom:14px;line-height:1.6}
+    .inv-payment{background:#f8f8f8;border-radius:5px;padding:10px 14px;font-size:10px;color:#333}
+    .inv-payment strong{display:block;margin-bottom:3px;font-size:8px;letter-spacing:.08em;text-transform:uppercase;color:#c9a84c}
+    .inv-sign{text-align:center;margin-top:28px;font-size:9px;color:#aaa}
+    @media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+  </style></head><body>${sheet}</body></html>`);
+  w.document.close();
+  setTimeout(()=>{ w.focus(); w.print(); }, 500);
+}
+
+function saveInvoice() {
+  const num = v('invNumber'); if(!num) return toast('⚠️ Numéro de facture manquant');
+  const {total} = totals();
+  const inv = {
+    id: editingId||Date.now(), number:num,
+    client: v('cliName')||'Client', total, cur:v('invCurrency'),
+    date: v('invDate'), data: captureState()
+  };
+  const idx = invoices.findIndex(i=>i.id===inv.id);
+  if(idx>=0) invoices[idx]=inv; else invoices.unshift(inv);
+  try { localStorage.setItem('fp_invoices', JSON.stringify(invoices)); } catch(e){}
+  toast('✅ Facture sauvegardée !');
+}
+
+function captureState() {
+  return {
+    cmpName:v('cmpName'),cmpSiret:v('cmpSiret'),cmpTel:v('cmpTel'),
+    cmpEmail:v('cmpEmail'),cmpAddress:v('cmpAddress'),
+    cliName:v('cliName'),cliAddress:v('cliAddress'),cliTel:v('cliTel'),cliEmail:v('cliEmail'),
+    invNumber:v('invNumber'),invDate:v('invDate'),invDue:v('invDue'),
+    invRef:v('invRef'),invCurrency:v('invCurrency'),
+    discountVal:v('discountVal'),paymentInfo:v('paymentInfo'),invNotes:v('invNotes'),
+    items:JSON.parse(JSON.stringify(items)), logo:logoDataUrl
+  };
+}
+
+function restoreState(s) {
+  ['cmpName','cmpSiret','cmpTel','cmpEmail','cmpAddress','cliName','cliAddress',
+   'cliTel','cliEmail','invNumber','invDate','invDue','invRef','invCurrency',
+   'discountVal','paymentInfo','invNotes'].forEach(id=>{
+    const el=document.getElementById(id); if(el) el.value=s[id]||'';
+  });
+  items=s.items||[]; logoDataUrl=s.logo||null;
+  if(logoDataUrl){
+    document.getElementById('logoPreview').src=logoDataUrl;
+    document.getElementById('logoPreview').style.display='block';
+    document.getElementById('logoPlaceholder').style.display='none';
+  }
+  renderItems(); render();
+}
+
+function resetForm() {
+  editingId=null;
+  ['cmpName','cmpSiret','cmpTel','cmpEmail','cmpAddress','cliName','cliAddress',
+   'cliTel','cliEmail','invRef','discountVal','paymentInfo','invNotes'].forEach(id=>{
+    const el=document.getElementById(id); if(el) el.value='';
+  });
+  document.getElementById('invNumber').value=nextNum();
+  document.getElementById('invCurrency').value='FCFA';
+  const t=new Date();
+  document.getElementById('invDate').value=t.toISOString().split('T')[0];
+  const d=new Date(t); d.setDate(d.getDate()+30);
+  document.getElementById('invDue').value=d.toISOString().split('T')[0];
+  items=[]; addItem(); logoDataUrl=null;
+  document.getElementById('logoPreview').style.display='none';
+  document.getElementById('logoPlaceholder').style.display='block';
+  render();
+}
+
+function showView(vw) {
+  document.getElementById('editor-view').style.display=vw==='editor'?'flex':'none';
+  document.getElementById('list-view').style.display=vw==='list'?'block':'none';
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',(i===0&&vw==='editor')||(i===1&&vw==='list')));
+  if(vw==='list') renderList();
+}
+
+function renderList() {
+  const c=document.getElementById('invoiceList');
+  if(!invoices.length){ c.innerHTML=`<div class="empty-state"><span>📄</span>Aucune facture sauvegardée</div>`; return; }
+  c.innerHTML=invoices.map(inv=>`
+    <div class="inv-card" onclick="openInvoice(${inv.id})">
+      <div class="num">${inv.number}</div>
+      <div class="client">${inv.client}<span>${fmtDate(inv.date)}</span></div>
+      <div class="amount">${Math.round(inv.total).toLocaleString('fr-FR')} ${inv.cur}</div>
+      <button class="btn-icon" onclick="event.stopPropagation();delInv(${inv.id})">🗑</button>
+    </div>`).join('');
+}
+
+function openInvoice(id) {
+  const inv=invoices.find(i=>i.id===id); if(!inv) return;
+  editingId=id; restoreState(inv.data); showView('editor');
+}
+
+function delInv(id) {
+  if(!confirm('Supprimer cette facture ?')) return;
+  invoices=invoices.filter(i=>i.id!==id);
+  try { localStorage.setItem('fp_invoices',JSON.stringify(invoices)); } catch(e){}
+  renderList();
+}
+
+function toast(msg) {
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3000);
+}
+</script>
+</body>
+</html>
